@@ -119,13 +119,11 @@ private fun exchange(socket: Socket, alice: Boolean) {
     val peerBytes = ByteArray(DiffieHellman.publicSize)
     input.readFully(peerBytes)
     val secret = DiffieHellman.sharedSecret(BigInteger(1, peerBytes), privateValue)
-    val alicePublic = if (alice) publicBytes else peerBytes
-    val bobPublic = if (alice) peerBytes else publicBytes
 
     val des = DesCipher()
-    des.setKey(DiffieHellman.deriveKey(secret, alicePublic, bobPublic, forDes = true))
+    des.setKey(DiffieHellman.desKey(secret))
     val rijndael = RijndaelCipher()
-    rijndael.setKey(DiffieHellman.deriveKey(secret, alicePublic, bobPublic, forDes = false))
+    rijndael.setKey(DiffieHellman.rijndaelKey(secret))
 
     val ownMessage = if (alice) "Alice->Bob" else "Bob->Alice"
     val peerMessage = if (alice) "Bob->Alice" else "Alice->Bob"

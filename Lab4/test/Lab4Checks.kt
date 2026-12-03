@@ -8,7 +8,7 @@ object Lab4Checks {
         checkExchange()
         println("Диффи–Хеллман: контрольный пример, совпадение ключей и проверка открытых значений")
         checkCiphers()
-        println("SHA-256, DES и Rijndael: контрольные примеры совпали")
+        println("DES и Rijndael: контрольные примеры совпали")
     }
 
     private fun checkRoots() {
@@ -86,27 +86,21 @@ object Lab4Checks {
         val bobBytes = DiffieHellman.encode(bob)
         check(aliceBytes.size == 256 && BigInteger(1, aliceBytes) == alice)
         check(bobBytes.size == 256 && BigInteger(1, bobBytes) == bob)
-        val desKey = DiffieHellman.deriveKey(aliceSecret, aliceBytes, bobBytes, forDes = true)
-        val rijndaelKey = DiffieHellman.deriveKey(aliceSecret, aliceBytes, bobBytes, forDes = false)
+        val desKey = DiffieHellman.desKey(aliceSecret)
+        val rijndaelKey = DiffieHellman.rijndaelKey(aliceSecret)
         check(desKey.size == 8 && rijndaelKey.size == 16)
-        check(desKey.contentEquals(DiffieHellman.deriveKey(bobSecret, aliceBytes, bobBytes, forDes = true)))
-        check(rijndaelKey.contentEquals(DiffieHellman.deriveKey(bobSecret, aliceBytes, bobBytes, forDes = false)))
+        check(desKey.contentEquals(DiffieHellman.desKey(bobSecret)))
+        check(rijndaelKey.contentEquals(DiffieHellman.rijndaelKey(bobSecret)))
         check(desKey.all { Integer.bitCount(it.toInt() and 0xFF) % 2 == 1 })
+        val sampleSecret = BigInteger("F0123456789ABCDEF0000102030405060708090A0B0C0D0E0F", 16)
+        check(DiffieHellman.desKey(sampleSecret).contentEquals(hex("133457799BBCDFF1")))
+        check(DiffieHellman.rijndaelKey(sampleSecret).contentEquals(hex("000102030405060708090A0B0C0D0E0F")))
         expectInvalid { DiffieHellman.sharedSecret(BigInteger.ONE, alicePrivate) }
         expectInvalid { DiffieHellman.sharedSecret(DiffieHellman.modulus - BigInteger.ONE, alicePrivate) }
         expectInvalid { DiffieHellman.sharedSecret(DiffieHellman.modulus - BigInteger.TWO, alicePrivate) }
     }
 
     private fun checkCiphers() {
-        val hashes = arrayOf(
-            "" to "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-            "abc" to "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-            "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq" to
-                "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
-        )
-        for ((message, expected) in hashes) {
-            check(Sha256.digest(message.encodeToByteArray()).contentEquals(hex(expected)))
-        }
         val des = DesCipher()
         des.setKey(hex("133457799BBCDFF1"))
         val desPlain = hex("0123456789ABCDEF")

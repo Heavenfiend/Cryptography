@@ -67,20 +67,19 @@ object DiffieHellman {
         return fixed
     }
 
-    fun deriveKey(secret: BigInteger, alicePublic: ByteArray, bobPublic: ByteArray, forDes: Boolean): ByteArray {
-        val label = if (forDes) "Lab4/DES" else "Lab4/Rijndael-128"
-        val keySize = if (forDes) 8 else 16
-        // один шаг kdf: хешируем счётчик, секрет и параметры обмена
-        val input = byteArrayOf(0, 0, 0, 1) + encode(secret) +
-            label.encodeToByteArray() + alicePublic + bobPublic
-        val key = Sha256.digest(input).copyOf(keySize)
-        if (forDes) {
-            // младший бит каждого байта des дополняет его до нечётной чётности
-            for (i in key.indices) {
-                val bits = key[i].toInt() and 0xFE
-                key[i] = (bits or ((Integer.bitCount(bits) + 1) and 1)).toByte()
-            }
+    fun desKey(secret: BigInteger): ByteArray {
+        // для des берём 8 байтов перед последними 16 байтами общего секрета
+        val key = encode(secret).copyOfRange(publicSize - 24, publicSize - 16)
+        // младший бит каждого байта des дополняет его до нечётной чётности
+        for (i in key.indices) {
+            val bits = key[i].toInt() and 0xFE
+            key[i] = (bits or ((Integer.bitCount(bits) + 1) and 1)).toByte()
         }
         return key
+    }
+
+    fun rijndaelKey(secret: BigInteger): ByteArray {
+        // для rijndael-128 берём последние 16 байтов общего секрета
+        return encode(secret).copyOfRange(publicSize - 16, publicSize)
     }
 }
